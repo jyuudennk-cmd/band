@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>周波数・端末適合 マスター</title>
+    
+    <style>
+        :root { 
+            --primary: #0055AA; /* テック系ブルー：信頼と技術 */
+            --secondary: #0088ff; /* アクセント */
+            --bg: #eef2f6; 
+            --text: #2c3e50; 
+            --card-bg: #ffffff;
+        }
+        body { font-family: "Helvetica Neue", Arial, sans-serif; background: var(--bg); margin: 0; display: flex; flex-direction: column; align-items: center; min-height: 100vh; -webkit-user-select: none; color: var(--text); }
+        
+        header { background: linear-gradient(135deg, #003366 0%, #0055AA 100%); color: white; width: 100%; text-align: center; padding: 15px 0; box-shadow: 0 4px 12px rgba(0,0,0,0.15); position: sticky; top: 0; z-index: 100; border-bottom: 3px solid var(--secondary); }
+        h1 { margin: 0; font-size: 1.1rem; letter-spacing: 0.05em; text-transform: uppercase; }
+        .update-info { font-size: 0.7rem; color: #aaccff; margin-top: 4px; font-weight: bold; }
+        
+        .progress-container { width: 100%; background: #dce3eb; height: 6px; }
+        #progress-bar { background: var(--secondary); width: 0%; height: 100%; transition: 0.4s ease-out; }
+
+        .stat-area { font-size: 0.8rem; margin-top: 10px; opacity: 0.8; color: #555; }
+
+        .container { width: 90%; max-width: 400px; margin-top: 20px; perspective: 1000px; }
+        .card { width: 100%; height: 340px; position: relative; transform-style: preserve-3d; transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer; }
+        .card.is-flipped { transform: rotateY(180deg); }
+        
+        .card-face { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 25px; box-sizing: border-box; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); background: var(--card-bg); color: var(--text); }
+        .card-front { border-top: 5px solid var(--primary); }
+        .card-back { transform: rotateY(180deg); background: #fdfdfd; border: 3px solid var(--secondary); }
+        
+        .cat-badge { position: absolute; top: 15px; left: 15px; background: #e3f2fd; padding: 4px 10px; border-radius: 4px; font-size: 0.7rem; color: #0055AA; font-weight: bold; letter-spacing: 0.05em; border: 1px solid #bbdefb; }
+        .question { font-size: 1.2rem; font-weight: bold; line-height: 1.5; text-align: center; }
+        .answer { font-size: 1.1rem; line-height: 1.6; text-align: left; width: 100%; }
+        .answer strong { color: var(--primary); border-bottom: 2px solid rgba(0,85,170,0.2); }
+        
+        .tap-hint { margin-top: 25px; color: #90a4ae; font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; }
+
+        .controls { margin-top: 30px; display: flex; gap: 15px; width: 90%; max-width: 400px; }
+        button { flex: 1; padding: 16px; border: none; border-radius: 12px; cursor: pointer; font-weight: bold; font-size: 0.95rem; transition: 0.2s; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        button:active { transform: scale(0.96); }
+        .btn-check { background: #00c853; color: white; }
+        .btn-next { background: #546e7a; color: white; }
+        
+        .btn-reset { margin-top: 25px; background: transparent; color: #78909c; text-decoration: underline; font-size: 0.75rem; border: none; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>周波数・端末適合 マスター</h1>
+    <div class="update-info">必須：Band 19 / n79</div>
+</header>
+<div class="progress-container"><div id="progress-bar"></div></div>
+<div class="stat-area" id="stat-text">Ready...</div>
+
+<div class="container">
+    <div class="card" id="card" onclick="this.classList.toggle('is-flipped')">
+        <div class="card-face card-front">
+            <span class="cat-badge" id="cat-display">-</span>
+            <div class="question" id="q-display">タップして開始</div>
+            <div class="tap-hint">Tap to Flip</div>
+        </div>
+        <div class="card-face card-back">
+            <div class="answer" id="a-display">---</div>
+            <div class="tap-hint" style="color:var(--primary)">Back</div>
+        </div>
+    </div>
+</div>
+
+<div class="controls">
+    <button class="btn-check" onclick="markAsLearned()">覚えた</button>
+    <button class="btn-next" onclick="nextCard()">次へ</button>
+</div>
+
+<button class="btn-reset" onclick="resetProgress()">進捗をリセット</button>
+
+<script>
+    const allData = [
+        // ■基本知識：4Gプラチナバンド
+        { cat: "基本:Band19", q: "ドコモで最も重要な「プラチナバンド」の周波数帯（バンド番号）は？", a: "<strong>Band 19（800MHz帯）</strong> です。<br>山間部や地下での繋がりやすさを左右します。" },
+        { cat: "基本:Band19", q: "もし端末が「Band 19」に対応していない場合、どうなる？", a: "街中では繋がりますが、<strong>地下、屋内、山間部、地方</strong>に行くと突然「圏外」になります。" },
+        { cat: "基本:他社", q: "他社（au/SB）のプラチナバンド対応機は、ドコモで代用できる？", a: "<strong>代用できません。</strong> 周波数が異なるため、ドコモのBand 19は拾えません。" },
+
+        // ■基本知識：5G重要バンド
+        { cat: "基本:n79", q: "ドコモの5G（Sub6）で、他社とは異なる特殊な重要バンドは？", a: "<strong>n79（4.5GHz帯）</strong> です。<br>ドコモ5Gエリアの核心部分です。" },
+        { cat: "基本:n79", q: "海外製SIMフリー機などで「n79」非対応の場合、どうなる？", a: "5Gエリア内でも<strong>4Gに落ちる（パケ止まり）</strong>ことが多くなり、5G本来の速度が出ません。" },
+        { cat: "基本:n79", q: "5Gのメインバンドである「n78」と「n79」、ドコモが広く整備しているのは？", a: "<strong>n79</strong> を重点的に整備しています。<br>だからこそn79対応端末であることが必須です。" },
+
+        // ■基本知識：全体
+        { cat: "基本:Band1", q: "ドコモのメインバンド（全国どこでも飛んでいる主力）は？", a: "<strong>Band 1（2.1GHz帯）</strong> です。<br>これが非対応だと基本的にドコモは使えません。" },
+        { cat: "基本:確認", q: "ドコモを快適に使うための「必須バンド3点セット」は？", a: "① <strong>Band 1</strong>（基本）<br>② <strong>Band 19</strong>（プラチナ）<br>③ <strong>n79</strong>（5G高速）<br>の3つです。" },
+        { cat: "基本:確認", q: "お客様の持込端末がどのバンドに対応しているか調べる最も確実な方法は？", a: "メーカー公式サイトの<strong>「スペック表（仕様）」</strong>にある「対応周波数」欄を確認することです。" },
+
+        // ■主要機種：iPhone
+        { cat: "機種:iPhone", q: "iPhoneシリーズは、ドコモの周波数帯に対応している？", a: "はい。<strong>iPhone 6s以降</strong>であれば、他社版でもBand 19・n79等をフルカバーしており問題ありません。" },
+
+        // ■主要機種：Pixel
+        { cat: "機種:Pixel", q: "Pixelシリーズで、ドコモの主要5Gバンド「n79」に対応したのはどの機種から？", a: "<strong>Pixel 7 / 7 Pro / 7a 以降</strong>です。<br>これらより前の機種はn79非対応です。" },
+        { cat: "機種:Pixel", q: "人気機種「Pixel 6a」や「Pixel 6」をドコモ回線で使うとどうなる？", a: "4Gプラチナバンド（Band 19）は使えますが、<strong>n79（5G）が非対応</strong>のため、5Gエリアでの通信品質が落ちます。" },
+        { cat: "機種:Pixel", q: "Pixel 5a (5G) は5G対応機種だが、ドコモの5Gは快適に使える？", a: "<strong>いいえ。</strong> n79非対応のため、ドコモの5Gエリアでは性能を発揮できません。" },
+        { cat: "機種:Pixel", q: "ドコモショップで販売された「Pixel 7a」や「Pixel 8」などは安心？", a: "はい。ドコモ取扱モデルは当然<strong>n79を含む全バンドにフル対応</strong>しています。" },
+
+        // ■主要機種：Galaxy/その他Android
+        { cat: "機種:Galaxy", q: "他社（au/SB）で販売された「Galaxy S22」以前のモデルをドコモで使う際の注意点は？", a: "<strong>Band 19（プラチナバンド）が削除</strong>されていることが多く、山間部や屋内で圏外になります。" },
+        { cat: "機種:Galaxy", q: "「Galaxy S23」以降など、最近のキャリア版Androidのバンド傾向は？", a: "キャリア版でも<strong>「全キャリアバンド対応」</strong>の機種が増えており、ドコモでも快適に使えるケースが増えています。" },
+        { cat: "機種:廉価機", q: "Amazonなどで買える「Xiaomi」や「Motorola」の格安エントリー機を選ぶ際の注意点は？", a: "安価なモデルはコストカットのため<strong>n79（ドコモ5G）を非対応</strong>にしていることが多いので確認が必要です。" },
+
+        // ■トラブルシューティング
+        { cat: "トラブル", q: "お客様が「他社のAndroid」を持ち込んで契約したい場合、まず確認すべきは？", a: "SIMロック解除に加え、<strong>「Band 19」と「n79」に対応しているか</strong>を確認します。" },
+        { cat: "トラブル", q: "「家の中で電波が悪い」という相談。端末が古い海外製だった場合の可能性は？", a: "端末が<strong>Band 19（プラチナバンド）非対応</strong>のため、壁を通り抜ける電波を拾えていない可能性があります。" },
+        { cat: "トラブル", q: "「アンテナは立っているのに通信が遅い」場合、何が起きている可能性がある？", a: "高速なBand 1/3が混雑しており、低速だが繋がりやすい<strong>Band 19（プラチナバンド）だけを掴んでいる</strong>可能性があります。" }
+    ];
+
+    // ローカルストレージキー（一意にする）
+    const STORAGE_KEY = 'docomoBandMaster_v1';
+
+    let learnedIndexes = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    let currentIndex = 0;
+
+    function updateDisplay() {
+        const remaining = allData.filter((_, i) => !learnedIndexes.includes(i));
+        const progress = (learnedIndexes.length / allData.length) * 100;
+        
+        document.getElementById('progress-bar').style.width = progress + '%';
+        document.getElementById('stat-text').textContent = `習得済み: ${learnedIndexes.length} / 全${allData.length}問`;
+
+        if (remaining.length === 0) {
+            document.getElementById('cat-display').textContent = "MASTER";
+            document.getElementById('q-display').innerHTML = "周波数・端末知識を<br>コンプリートしました！";
+            document.getElementById('a-display').innerHTML = "これで持ち込み端末の案内も完璧です。<br>自信を持って対応してください。";
+            document.getElementById('card').classList.remove('is-flipped');
+            return;
+        }
+
+        while (learnedIndexes.includes(currentIndex)) {
+            currentIndex = (currentIndex + 1) % allData.length;
+        }
+
+        const data = allData[currentIndex];
+        document.getElementById('cat-display').textContent = data.cat;
+        document.getElementById('q-display').innerHTML = data.q;
+        document.getElementById('a-display').innerHTML = data.a;
+        document.getElementById('card').classList.remove('is-flipped');
+    }
+
+    function markAsLearned() {
+        if (!learnedIndexes.includes(currentIndex)) {
+            learnedIndexes.push(currentIndex);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(learnedIndexes));
+            nextCard();
+        }
+    }
+
+    function nextCard() {
+        currentIndex = (currentIndex + 1) % allData.length;
+        updateDisplay();
+    }
+
+    function resetProgress() {
+        if (confirm('進捗をリセットして最初から学習しますか？')) {
+            learnedIndexes = [];
+            localStorage.removeItem(STORAGE_KEY);
+            currentIndex = 0;
+            updateDisplay();
+        }
+    }
+
+    updateDisplay();
+</script>
+</body>
+</html>
